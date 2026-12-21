@@ -1,5 +1,5 @@
-"""Build news.json from public RSS/Atom feeds. Standard library only."""
-import json, sys, urllib.error, urllib.request
+"""Build news.json from public RSS/Atom feeds and CISA KEV. Standard library only."""
+import json, re, sys, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -10,7 +10,10 @@ FEEDS = {
     "Krebs on Security": "https://krebsonsecurity.com/feed/",
     "The Hacker News": "https://feeds.feedburner.com/TheHackersNews",
     "CISA": "https://www.cisa.gov/cybersecurity-advisories/all.xml",
+    "NCSC UK": "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml",
 }
+# CISA's official GitHub mirror of the Known Exploited Vulnerabilities catalog
+KEV_URL = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
 MAX_AGE = timedelta(days=7)
 PER_SOURCE = 8
 MAX_BYTES = 5_000_000
@@ -48,6 +51,29 @@ def parse(source, raw, now):
     out.sort(key=lambda i: i["published"], reverse=True)
     return out[:PER_SOURCE]
 
+def parse_kev(raw, now):
+    out = []
+    for v in json.loads(raw)["vulnerabilities"]:
+        cve = v.get("cveID", "")
+        if not re.fullmatch(r"CVE-\d{4}-\d{4,}", cve):
+            continue
+        when = parse_date(v["dateAdded"])  # date only, treated as midnight UTC
+        if now - MAX_AGE <= when <= now + timedelta(hours=1):
+            title = f'{cve}: {v.get("vulnerabilityName", "Known exploited vulnerability")}'
+            out.append({"source": "CISA KEV", "title": title[:200],
+                        "link": f"https://nvd.nist.gov/vuln/detail/{cve}",
+                        "published": when.isoformat()})
+    out.sort(key=lambda i: i["published"], reverse=True)
+    return out[:PER_SOURCE]
+
+def download(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "news-reader/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as res:
+        raw = res.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES:
+        raise ValueError("feed too large")
+    return raw
+
 def is_dead(item):
     """True only when the publisher says the page is gone (bot blocks are not proof)."""
     try:
@@ -62,14 +88,11 @@ def is_dead(item):
 def main(path):
     now = datetime.now(timezone.utc)
     items = []
-    for name, url in FEEDS.items():
+    sources = [(name, url, lambda raw, n=name: parse(n, raw, now)) for name, url in FEEDS.items()]
+    sources.append(("CISA KEV", KEV_URL, lambda raw: parse_kev(raw, now)))
+    for name, url, reader in sources:
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "news-reader/1.0"})
-            with urllib.request.urlopen(req, timeout=20) as res:
-                raw = res.read(MAX_BYTES + 1)
-            if len(raw) > MAX_BYTES:
-                raise ValueError("feed too large")
-            found = parse(name, raw, now)
+            found = reader(download(url))
             items += found
             print(f"{name}: {len(found)} recent items")
         except Exception as err:  # one bad feed must not stop the others
