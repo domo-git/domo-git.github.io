@@ -10,42 +10,67 @@
 <link rel="icon" href="data:,">
 </head>
 <body>
-<div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-<header class="bar glass"><a class="brand" href="./"><span class="orb"></span>Signal Garden</a>
-  <nav><a id="nav-news" href="#news">News</a><a href="#projects">Projects</a></nav></header>
+<header class="masthead">
+  <h1>Signal Garden</h1>
+  <nav><a href="./">Home</a><a id="nav-news" href="#news">Bulletins</a><a href="#projects">Projects</a></nav>
+</header>
 <main>
-  <section class="intro glass">
-    <p class="kicker">Cybersecurity Researcher</p>
-    <h1>Security news and hands-on research, in clear view.</h1>
-    <p>I study how systems break so they can be defended better. My focus is ethical hacking, bug bounty research and home lab experiments. This is where I track what's happening in security and share what I build.</p>
+  <section class="win profile">
+    <h2>signal_garden's profile</h2>
+    <div class="body">
+      <svg class="avatar" viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="Pixel art hooded character">
+        <path fill="#120a2a" d="M0 0h16v16H0z"/>
+        <path fill="#7b2cff" d="M5 2h6v1h1v1h1v7h-1v1H4v-1H3V4h1V3h1z"/>
+        <path fill="#0b0614" d="M5 5h6v6H5z"/>
+        <path fill="#35f2ff" d="M6 7h1v1H6zM9 7h1v1H9z"/>
+        <path fill="#ff4fd8" d="M2 13h12v3H2zM4 12h8v1H4z"/>
+        <path fill="#35f2ff" d="M7 13h2v2H7z"/>
+        <path fill="#fff" d="M2 2h1v1H2zM13 1h1v1h-1zM14 8h1v1h-1z"/>
+      </svg>
+      <p class="role">Cybersecurity Researcher</p>
+      <dl><dt>Status</dt><dd><span class="dot"></span>Online</dd><dt>Mood</dt><dd>curious</dd><dt>Into</dt><dd>ethical hacking, bug bounty, home labs</dd></dl>
+    </div>
   </section>
 
-  <section id="news" aria-labelledby="news-h">
-    <div class="head"><h2 id="news-h">Latest signals</h2><p id="updated" role="status">Loading…</p></div>
-    <article id="featured" class="featured glass" hidden>
+  <section id="featured" class="win featured newsbox" hidden>
+    <h2>Latest signal</h2>
+    <div class="body">
       <p class="meta" id="f-meta"></p>
       <h3><a id="f-link" target="_blank" rel="noopener noreferrer"></a></h3>
       <div class="controls">
-        <button id="prev" type="button" aria-label="Previous story">‹</button>
+        <button id="prev" type="button" aria-label="Previous story">«</button>
         <button id="pause" type="button">Pause</button>
-        <button id="next" type="button" aria-label="Next story">›</button>
+        <button id="next" type="button" aria-label="Next story">»</button>
         <span id="count"></span>
       </div>
-    </article>
-    <div id="filters" class="filters"></div>
-    <ul id="list" class="grid"></ul>
-    <noscript><p>Turn on JavaScript to load the news feed.</p></noscript>
+    </div>
   </section>
 
-  <section id="projects" aria-labelledby="proj-h">
-    <div class="head"><h2 id="proj-h">Projects</h2></div>
-    <div class="grid">
-      <div class="card glass"><p class="meta">Bug bounty</p><h3>Write-ups coming soon</h3><p>Findings will appear only once they are cleared for disclosure.</p></div>
-      <div class="card glass"><p class="meta">Home lab</p><h3>Build notes coming soon</h3><p>Experiments, detections and lessons learned.</p></div>
+  <section class="win about">
+    <h2>About me</h2>
+    <div class="body"><p>I study how systems break so they can be defended better. This is my corner of the web: what's happening in security, and what I'm building.</p></div>
+  </section>
+
+  <section class="win top newsbox" hidden>
+    <h2 id="top-h">Top sources</h2>
+    <div class="body"><div id="filters" class="friends"></div></div>
+  </section>
+
+  <section id="news" class="win news newsbox" hidden>
+    <h2>Bulletins</h2>
+    <div class="body"><p id="updated" role="status"></p><ul id="list" class="bulletins"></ul></div>
+  </section>
+
+  <section id="projects" class="win projects">
+    <h2>Projects</h2>
+    <div class="body">
+      <div class="proj"><h3>Bug bounty</h3><p>Write-ups coming soon, once cleared for disclosure.</p></div>
+      <div class="proj"><h3>Home lab</h3><p>Build notes coming soon.</p></div>
     </div>
   </section>
 </main>
-<footer>Headlines link to their original publishers. No trackers, ads or cookies added by this site.</footer>
+<noscript><p class="foot">Turn on JavaScript to load the news.</p></noscript>
+<p class="foot">Headlines link to their original publishers. No trackers, ads or cookies added by this site.</p>
 <script src="app.js"></script>
 </body>
 </html>
