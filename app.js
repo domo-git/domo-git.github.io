@@ -30,15 +30,18 @@ function showFeatured() {
 }
 
 function render() {
-  $('filters').replaceChildren(...['All', ...new Set(items.map(i => i.source))].map(name => {
+  $('filters').replaceChildren(...['All', ...[...new Set(items.map(i => i.source))].sort()].map(name => {
     const b = el('button', '', name);
     b.type = 'button';
+    b.dataset.mark = name === 'All' ? '★' : name.replace(/^The /, '').split(' ').map(w => w[0]).join('').slice(0, 2);
     b.setAttribute('aria-pressed', String(name === source));
     b.onclick = () => { source = name; index = 0; render(); };
     return b;
   }));
+  const n = new Set(items.map(i => i.source)).size;
+  $('top-h').textContent = `Signal Garden's Top ${n}`;
   $('list').replaceChildren(...visible().slice(0, 18).map(s => {
-    const li = el('li', 'card glass'), h = el('h3'), a = el('a', '', s.title);
+    const li = el('li'), h = el('h3'), a = el('a', '', s.title);
     a.href = s.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
     h.append(a);
     li.append(el('p', 'meta', `${s.source} · ${ago(s.published)}`), h);
@@ -58,7 +61,8 @@ async function load() {
   // Anything too old is removed outright. No stories means no news section.
   const cutoff = Date.now() - MAX_AGE_DAYS * 864e5;
   items = items.filter(i => Date.parse(i.published) >= cutoff && i.link.startsWith('https://'));
-  $('news').hidden = $('nav-news').hidden = !items.length;
+  document.querySelectorAll('.newsbox').forEach(n => { n.hidden = !items.length; });
+  $('nav-news').hidden = !items.length;
   if (source !== 'All' && !items.some(i => i.source === source)) source = 'All';
   render();
 }
