@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Signal Garden | Security news and research</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<div class="bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+<header class="bar glass"><a class="brand" href="./"><span class="orb"></span>Signal Garden</a>
+  <nav><a id="nav-news" href="#news">News</a><a href="#projects">Projects</a></nav></header>
+<main>
+  <section class="intro glass">
+    <p class="kicker">Cybersecurity Researcher</p>
+    <h1>Security news and hands-on research, in clear view.</h1>
+    <p>I study how systems break so they can be defended better. My focus is ethical hacking, bug bounty research and home lab experiments. This is where I track what's happening in security and share what I build.</p>
+  </section>
+
+  <section id="news" aria-labelledby="news-h">
+    <div class="head"><h2 id="news-h">Latest signals</h2><p id="updated" role="status">Loading…</p></div>
+    <article id="featured" class="featured glass" hidden>
+      <p class="meta" id="f-meta"></p>
+      <h3><a id="f-link" target="_blank" rel="noopener noreferrer"></a></h3>
+      <div class="controls">
+        <button id="prev" type="button" aria-label="Previous story">‹</button>
+        <button id="pause" type="button">Pause</button>
+        <button id="next" type="button" aria-label="Next story">›</button>
+        <span id="count"></span>
+      </div>
+    </article>
+    <div id="filters" class="filters"></div>
+    <ul id="list" class="grid"></ul>
+    <noscript><p>Turn on JavaScript to load the news feed.</p></noscript>
+  </section>
+
+  <section id="projects" aria-labelledby="proj-h">
+    <div class="head"><h2 id="proj-h">Projects</h2></div>
+    <div class="grid">
+      <div class="card glass"><p class="meta">Bug bounty</p><h3>Write-ups coming soon</h3><p>Findings will appear only once they are cleared for disclosure.</p></div>
+      <div class="card glass"><p class="meta">Home lab</p><h3>Build notes coming soon</h3><p>Experiments, detections and lessons learned.</p></div>
+    </div>
+  </section>
+</main>
+<footer>Headlines link to their original publishers. No trackers, ads or cookies added by this site.</footer>
+<script src="app.js"></script>
+</body>
+</html>
