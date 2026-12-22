@@ -144,33 +144,133 @@ if (matchMedia('(hover: hover)').matches) {
   }, { passive: true });
 }
 
-// Stacked panels: each panel sticks until the next one has slid over it.
-// A panel taller than the screen sticks once its bottom edge reaches the screen bottom.
-const panels = [...document.querySelectorAll('.panel')].filter(p => !p.classList.contains('foot'));
-const links = new Map([...document.querySelectorAll('nav a[href^="#"]')].map(a => [a.getAttribute('href').slice(1), a]));
-let chromeH = 0, frame = 0;
+/* ---------- chapters: three transitions, damped so they glide ----------
+   Opening  : the intro is replaced in place; an iris opens onto the first chapter.
+   Middle   : each chapter slides over the last, which settles back and dims.
+   Closing  : the final chapter grows from an inset card to full width.
+   Progress is smoothed toward the scroll position, so effects trail it gently. */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = t => t * t * (3 - 2 * t);
+const root = document.documentElement, chrome = document.querySelector('.chrome');
+const stack = $('stack'), scene = $('scene'), hero = $('hero');
+const all = ['hero', 'playbooks', 'projects', 'tools', 'news', 'about'].map($);
+const navLinks = new Map([...document.querySelectorAll('nav a[href^="#"]')].map(a => [a.getAttribute('href').slice(1), a]));
+const cur = new Map(), tgt = new Map(), shown = new Map();
+let act = [], tops = [], fit = false, chromeH = 0, pinH = 0, T1 = 0, stackTop = 0, vh = 0, tone = 'h', navId = null, railIdx = -2, raf = 0, last = 0;
+
 function measure() {
-  chromeH = document.querySelector('.chrome').offsetHeight;
-  panels.forEach(p => p.style.setProperty('--stick', Math.min(chromeH, innerHeight - p.offsetHeight) + 'px'));
-  tick();
-}
-function tick() {
-  frame = 0;
-  let current = null;
-  panels.forEach((p, i) => {
-    const next = panels.slice(i + 1).find(n => !n.hidden);
-    if (!calm && next) {
-      const prog = (innerHeight - next.getBoundingClientRect().top) / Math.max(1, innerHeight - chromeH);
-      p.style.setProperty('--p', Math.max(0, Math.min(1, prog)).toFixed(3));
-    }
-    if (!p.hidden && p.id && p.getBoundingClientRect().top <= innerHeight * 0.45) current = p.id;
+  vh = innerHeight; chromeH = chrome.offsetHeight; pinH = vh - chromeH;
+  act = all.filter(p => !p.hidden);
+  fit = false;
+  if (!calm) {
+    T1 = Math.round(pinH * 0.85);
+    stack.style.setProperty('--chrome-h', chromeH + 'px');
+    stack.style.setProperty('--pin-h', pinH + 'px');
+    stack.style.setProperty('--scene-h', (pinH * 2 + T1) + 'px');
+    scene.dataset.fit = 'yes';   // try the pinned layout, then check that both layers fit the screen
+    const need = Math.max(hero.firstElementChild.offsetHeight, all[1].firstElementChild.offsetHeight) + 56;
+    fit = need <= pinH && innerWidth >= 700;
+    if (!fit) delete scene.dataset.fit;
+  }
+  all[1].dataset.enter = fit ? 'replace' : 'expand';
+  act.forEach(p => { if (!(fit && (p === hero || p === all[1]))) p.style.setProperty('--stick', Math.min(chromeH, vh - p.offsetHeight) + 'px'); });
+  stackTop = stack.getBoundingClientRect().top + scrollY;
+  tops = [];
+  act.forEach((p, i) => {
+    if (!i) tops[0] = stackTop;
+    else if (fit && i === 1) tops[1] = stackTop;
+    else if (fit && i === 2) tops[2] = stackTop + pinH + T1;
+    else tops[i] = tops[i - 1] + act[i - 1].offsetHeight;
   });
-  links.forEach((a, id) => id === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  shown.clear();
 }
-const queue = () => { if (!frame) frame = requestAnimationFrame(tick); };
-if (!calm) {
-  addEventListener('scroll', queue, { passive: true });
-  addEventListener('resize', measure);
-  if ('ResizeObserver' in window) { const ro = new ResizeObserver(measure); panels.forEach(p => ro.observe(p)); ro.observe(document.querySelector('.chrome')); }
-  measure();
-} else { addEventListener('scroll', queue, { passive: true }); tick(); }
+
+function apply(i, e) {
+  const p = act[i], prev = act[i - 1], mode = p.dataset.enter, wrap = p.firstElementChild;
+  const key = e.toFixed(3);
+  if (shown.get(p) === key) return;
+  shown.set(p, key);
+  const s = ease(e);
+  wrap.style.transform = e < 0.999 ? `translate3d(0,${((1 - e) * (mode === 'replace' ? 30 : 46)).toFixed(1)}px,0)` : '';
+  if (mode === 'expand') {
+    const k = 1 - s, r = (34 + k * 30).toFixed(1);
+    p.style.clipPath = e < 0.999 ? `inset(0 ${(k * 6).toFixed(2)}% 0 ${(k * 6).toFixed(2)}% round ${r}px ${r}px 0 0)` : '';
+  } else if (mode === 'replace') {
+    p.style.clipPath = e < 0.999 ? `circle(${(s * 125).toFixed(2)}% at 50% 100%)` : '';
+    prev.style.opacity = (1 - s * 0.85).toFixed(3);
+    prev.style.transform = `scale(${(1 - s * 0.05).toFixed(4)}) translate3d(0,${(-s * 24).toFixed(1)}px,0)`;
+    p.inert = e < 0.02; prev.inert = e > 0.98;
+  }
+  if (mode !== 'replace') {
+    prev.style.setProperty('--p', key);
+    prev.style.transform = e > 0 ? `translate3d(0,${(e * 26).toFixed(1)}px,0)` : '';
+  }
+}
+
+function updateActive(y) {
+  let idx = -1;
+  act.forEach((p, i) => {
+    if (!i) return;
+    const on = fit && i === 1 ? (cur.get(p) || 0) > 0.5 : tops[i] - y <= vh * 0.5;
+    if (on) idx = i;
+  });
+  const p = idx < 0 ? hero : act[idx], t = p.dataset.tone || 'h';
+  if (t !== tone) { tone = t; root.dataset.tone = t; }
+  const id = idx < 0 ? '' : p.id;
+  if (id !== navId) {
+    navId = id;
+    navLinks.forEach((a, k) => k === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+    const a = navLinks.get(id), nav = a && a.parentElement;
+    if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
+  }
+  if (idx !== railIdx) {
+    railIdx = idx;
+    $('rail-no').textContent = p.dataset.no || '00';
+    $('rail-name').textContent = p.dataset.name || 'Intro';
+  }
+  $('rail-bar').style.transform = `scaleY(${clamp(y / Math.max(1, root.scrollHeight - vh)).toFixed(3)})`;
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const k = 1 - Math.exp(-dt * 9);
+  const y = scrollY;
+  let busy = false;
+  act.forEach((p, i) => {
+    if (!i) return;
+    const t = fit && i === 1 ? clamp((y - (stackTop - chromeH)) / T1) : clamp((vh - (tops[i] - y)) / Math.max(1, vh - chromeH));
+    let c = cur.has(p) ? cur.get(p) : t;
+    if (calm) c = t;
+    else if (Math.abs(t - c) > 0.0005) { c += (t - c) * k; busy = true; } else c = t;
+    cur.set(p, c);
+    if (!calm) apply(i, c);
+  });
+  updateActive(y);
+  raf = busy ? requestAnimationFrame(frame) : 0;
+}
+const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+let pending = 0;
+const remeasure = () => { if (pending) return; pending = requestAnimationFrame(() => { pending = 0; measure(); kick(); }); };
+
+measure();
+cur.clear();
+kick();
+addEventListener('scroll', kick, { passive: true });
+addEventListener('resize', remeasure);
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(remeasure);
+  ro.observe(chrome);
+  all.forEach(p => ro.observe(p.firstElementChild));
+}
+
+// In-page links: jump to the exact scroll position where each chapter has fully arrived.
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href').slice(1), t = document.getElementById(id), i = act.indexOf(t);
+  if (!t || i < 0) return;
+  e.preventDefault();
+  const y = fit && i === 1 ? stackTop - chromeH + T1 : tops[i] - chromeH;
+  scrollTo({ top: Math.max(0, y), behavior: calm ? 'auto' : 'smooth' });
+  history.replaceState(null, '', '#' + id);
+});
