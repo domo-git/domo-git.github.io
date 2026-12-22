@@ -131,13 +131,6 @@ if ('IntersectionObserver' in window) {
   }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
   document.querySelectorAll('.reveal').forEach(n => io.observe(n));
 
-  // Highlight the nav link for the section on screen.
-  const links = new Map([...document.querySelectorAll('nav a[href^="#"]')].map(a => [a.getAttribute('href').slice(1), a]));
-  const spy = new IntersectionObserver(entries => entries.forEach(en => {
-    const a = links.get(en.target.id);
-    if (a && en.isIntersecting) { links.forEach(l => l.removeAttribute('aria-current')); a.setAttribute('aria-current', 'true'); }
-  }), { rootMargin: '-40% 0px -55% 0px' });
-  links.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
 }
 
 // Soft spotlight that follows the pointer across glass cards.
@@ -150,3 +143,34 @@ if (matchMedia('(hover: hover)').matches) {
     c.style.setProperty('--my', (e.clientY - r.top) + 'px');
   }, { passive: true });
 }
+
+// Stacked panels: each panel sticks until the next one has slid over it.
+// A panel taller than the screen sticks once its bottom edge reaches the screen bottom.
+const panels = [...document.querySelectorAll('.panel')].filter(p => !p.classList.contains('foot'));
+const links = new Map([...document.querySelectorAll('nav a[href^="#"]')].map(a => [a.getAttribute('href').slice(1), a]));
+let chromeH = 0, frame = 0;
+function measure() {
+  chromeH = document.querySelector('.chrome').offsetHeight;
+  panels.forEach(p => p.style.setProperty('--stick', Math.min(chromeH, innerHeight - p.offsetHeight) + 'px'));
+  tick();
+}
+function tick() {
+  frame = 0;
+  let current = null;
+  panels.forEach((p, i) => {
+    const next = panels.slice(i + 1).find(n => !n.hidden);
+    if (!calm && next) {
+      const prog = (innerHeight - next.getBoundingClientRect().top) / Math.max(1, innerHeight - chromeH);
+      p.style.setProperty('--p', Math.max(0, Math.min(1, prog)).toFixed(3));
+    }
+    if (!p.hidden && p.id && p.getBoundingClientRect().top <= innerHeight * 0.45) current = p.id;
+  });
+  links.forEach((a, id) => id === current ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+}
+const queue = () => { if (!frame) frame = requestAnimationFrame(tick); };
+if (!calm) {
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', measure);
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(measure); panels.forEach(p => ro.observe(p)); ro.observe(document.querySelector('.chrome')); }
+  measure();
+} else { addEventListener('scroll', queue, { passive: true }); tick(); }
