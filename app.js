@@ -144,19 +144,16 @@ if (matchMedia('(hover: hover)').matches) {
   }, { passive: true });
 }
 
-/* ---------- chapters: three transitions, damped so they glide ----------
-   Opening  : the intro is replaced in place; an iris opens onto the first chapter.
-   Middle   : each chapter slides over the last, which settles back and dims.
-   Closing  : the final chapter grows from an inset card to full width.
-   Progress is smoothed toward the scroll position, so effects trail it gently. */
+/* ---------- chapters ----------
+   The transitions themselves are CSS scroll-driven animations (see style.css), so the
+   browser runs them. This script only measures layout, tracks the active chapter and
+   handles in-page links. */
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const ease = t => t * t * (3 - 2 * t);
 const root = document.documentElement, chrome = document.querySelector('.chrome');
 const stack = $('stack'), scene = $('scene'), hero = $('hero');
 const all = ['hero', 'playbooks', 'projects', 'tools', 'news', 'about'].map($);
 const navLinks = new Map([...document.querySelectorAll('nav a[href^="#"]')].map(a => [a.getAttribute('href').slice(1), a]));
-const cur = new Map(), tgt = new Map(), shown = new Map();
-let act = [], tops = [], fit = false, chromeH = 0, pinH = 0, T1 = 0, stackTop = 0, vh = 0, tone = 'h', navId = null, railIdx = -2, raf = 0, last = 0;
+let act = [], tops = [], fit = false, chromeH = 0, pinH = 0, T1 = 0, stackTop = 0, vh = 0, tone = 'h', navId = null, railIdx = -2, tick = 0;
 
 function measure() {
   vh = innerHeight; chromeH = chrome.offsetHeight; pinH = vh - chromeH;
@@ -167,12 +164,13 @@ function measure() {
     stack.style.setProperty('--chrome-h', chromeH + 'px');
     stack.style.setProperty('--pin-h', pinH + 'px');
     stack.style.setProperty('--scene-h', (pinH * 2 + T1) + 'px');
-    scene.dataset.fit = 'yes';   // try the pinned layout, then check that both layers fit the screen
+    stack.style.setProperty('--t1', T1 + 'px');
+    stack.style.setProperty('--tr', Math.round(pinH * 0.9) + 'px');
+    scene.dataset.fit = 'yes';   // try the pinned layout, then check both layers fit the screen
     const need = Math.max(hero.firstElementChild.offsetHeight, all[1].firstElementChild.offsetHeight) + 56;
     fit = need <= pinH && innerWidth >= 700;
     if (!fit) delete scene.dataset.fit;
   }
-  all[1].dataset.enter = fit ? 'replace' : 'expand';
   act.forEach(p => { if (!(fit && (p === hero || p === all[1]))) p.style.setProperty('--stick', Math.min(chromeH, vh - p.offsetHeight) + 'px'); });
   stackTop = stack.getBoundingClientRect().top + scrollY;
   tops = [];
@@ -182,38 +180,22 @@ function measure() {
     else if (fit && i === 2) tops[2] = stackTop + pinH + T1;
     else tops[i] = tops[i - 1] + act[i - 1].offsetHeight;
   });
-  shown.clear();
 }
 
-function apply(i, e) {
-  const p = act[i], prev = act[i - 1], mode = p.dataset.enter, wrap = p.firstElementChild;
-  const key = e.toFixed(3);
-  if (shown.get(p) === key) return;
-  shown.set(p, key);
-  const s = ease(e);
-  wrap.style.transform = e < 0.999 ? `translate3d(0,${((1 - e) * (mode === 'replace' ? 30 : 46)).toFixed(1)}px,0)` : '';
-  if (mode === 'expand') {
-    const k = 1 - s, r = (34 + k * 30).toFixed(1);
-    p.style.clipPath = e < 0.999 ? `inset(0 ${(k * 6).toFixed(2)}% 0 ${(k * 6).toFixed(2)}% round ${r}px ${r}px 0 0)` : '';
-  } else if (mode === 'replace') {
-    p.style.clipPath = e < 0.999 ? `circle(${(s * 125).toFixed(2)}% at 50% 100%)` : '';
-    prev.style.opacity = (1 - s * 0.85).toFixed(3);
-    prev.style.transform = `scale(${(1 - s * 0.05).toFixed(4)}) translate3d(0,${(-s * 24).toFixed(1)}px,0)`;
-    p.inert = e < 0.02; prev.inert = e > 0.98;
-  }
-  if (mode !== 'replace') {
-    prev.style.setProperty('--p', key);
-    prev.style.transform = e > 0 ? `translate3d(0,${(e * 26).toFixed(1)}px,0)` : '';
-  }
-}
-
-function updateActive(y) {
+function update() {
+  tick = 0;
+  const y = scrollY;
   let idx = -1;
   act.forEach((p, i) => {
     if (!i) return;
-    const on = fit && i === 1 ? (cur.get(p) || 0) > 0.5 : tops[i] - y <= vh * 0.5;
+    const on = fit && i === 1 ? y - (stackTop - chromeH) > T1 * 0.5 : tops[i] - y <= vh * 0.5;
     if (on) idx = i;
   });
+  if (fit) {   // the layer that is not showing should not take keyboard focus
+    const t = clamp((y - (stackTop - chromeH)) / T1);
+    all[1].inert = t < 0.02;
+    hero.inert = t > 0.98;
+  }
   const p = idx < 0 ? hero : act[idx], t = p.dataset.tone || 'h';
   if (t !== tone) { tone = t; root.dataset.tone = t; }
   const id = idx < 0 ? '' : p.id;
@@ -228,34 +210,14 @@ function updateActive(y) {
     $('rail-no').textContent = p.dataset.no || '00';
     $('rail-name').textContent = p.dataset.name || 'Intro';
   }
-  $('rail-bar').style.transform = `scaleY(${clamp(y / Math.max(1, root.scrollHeight - vh)).toFixed(3)})`;
 }
-
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  const k = 1 - Math.exp(-dt * 9);
-  const y = scrollY;
-  let busy = false;
-  act.forEach((p, i) => {
-    if (!i) return;
-    const t = fit && i === 1 ? clamp((y - (stackTop - chromeH)) / T1) : clamp((vh - (tops[i] - y)) / Math.max(1, vh - chromeH));
-    let c = cur.has(p) ? cur.get(p) : t;
-    if (calm) c = t;
-    else if (Math.abs(t - c) > 0.0005) { c += (t - c) * k; busy = true; } else c = t;
-    cur.set(p, c);
-    if (!calm) apply(i, c);
-  });
-  updateActive(y);
-  raf = busy ? requestAnimationFrame(frame) : 0;
-}
-const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+const queue = () => { if (!tick) tick = requestAnimationFrame(update); };
 let pending = 0;
-const remeasure = () => { if (pending) return; pending = requestAnimationFrame(() => { pending = 0; measure(); kick(); }); };
+const remeasure = () => { if (pending) return; pending = requestAnimationFrame(() => { pending = 0; measure(); queue(); }); };
 
 measure();
-cur.clear();
-kick();
-addEventListener('scroll', kick, { passive: true });
+update();
+addEventListener('scroll', queue, { passive: true });
 addEventListener('resize', remeasure);
 if ('ResizeObserver' in window) {
   const ro = new ResizeObserver(remeasure);
