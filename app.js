@@ -180,11 +180,57 @@ function measure() {
     else if (fit && i === 2) tops[2] = stackTop + pinH + T1;
     else tops[i] = tops[i - 1] + act[i - 1].offsetHeight;
   });
+  buildEffects();
+}
+
+
+/* Browsers without CSS scroll-driven animations get the same effects from the Web Animations API,
+   with each animation's progress set from the scroll position. */
+const native = CSS.supports('animation-timeline: view()');
+const FX = {
+  heroOut: [{ opacity: 1, transform: 'none' }, { opacity: 0.1, transform: 'scale(.93) translate3d(0,-26px,0)' }],
+  irisPin: [{ clipPath: 'circle(0% at 50% 100%)' }, { clipPath: 'circle(125% at 50% 100%)' }],
+  irisFlow: [{ clipPath: 'circle(0% at 50% 0%)' }, { clipPath: 'circle(150% at 50% 0%)' }],
+  slashRight: [{ clipPath: 'polygon(-5% -100px,-5% -100px,-45% 110%,-45% 110%)' }, { clipPath: 'polygon(-5% -100px,110% -100px,110% 110%,-5% 110%)' }],
+  slashLeft: [{ clipPath: 'polygon(105% -100px,105% -100px,145% 110%,145% 110%)' }, { clipPath: 'polygon(-10% -100px,105% -100px,105% 110%,-10% 110%)' }],
+  curtain: [{ clipPath: 'inset(-60px 50% 0 50%)' }, { clipPath: 'inset(-60px 0 0 0)' }],
+  card: [{ clipPath: 'inset(0 7% 0 7% round 64px 64px 0 0)' }, { clipPath: 'inset(-60px 0 0 0 round 0)' }],
+  riseIn: [{ transform: 'translate3d(0,56px,0)' }, { transform: 'none' }],
+  slideLeft: [{ transform: 'translate3d(-110px,40px,0)' }, { transform: 'none' }],
+  zoomIn: [{ transform: 'scale(.9)', opacity: 0.15 }, { transform: 'none', opacity: 1 }],
+  tiltUp: [{ transform: 'perspective(1200px) rotateX(14deg) translate3d(0,80px,0)', transformOrigin: '50% 0' }, { transform: 'none', transformOrigin: '50% 0' }],
+  dim: [{ opacity: 0 }, { opacity: 0.34 }]
+};
+let effects = [];
+function buildEffects() {
+  effects.forEach(([a]) => a.cancel());
+  effects = [];
+  if (native || calm) return;
+  const add = (el, name, get, pseudo) => {
+    const a = el.animate(FX[name], { duration: 1000, fill: 'both', easing: 'linear', pseudoElement: pseudo || undefined });
+    a.pause();
+    effects.push([a, get]);
+  };
+  const entry = i => () => clamp((vh - (tops[i] - scrollY)) / Math.max(1, pinH * 0.9));
+  const pin = () => clamp((scrollY - (stackTop - chromeH)) / T1);
+  const by = { projects: ['slashRight', 'slideLeft'], tools: ['curtain', 'zoomIn'], news: ['slashLeft', 'tiltUp'], about: ['card', 'riseIn'] };
+  act.forEach((p, i) => {
+    if (!i) return;
+    if (p === all[1]) {
+      if (fit) { add(hero, 'heroOut', pin); add(p, 'irisPin', pin); add(p.firstElementChild, 'riseIn', pin); }
+      else { add(p, 'irisFlow', entry(i)); add(p.firstElementChild, 'riseIn', entry(i)); }
+    } else {
+      const [panel, content] = by[p.id];
+      add(p, panel, entry(i)); add(p.firstElementChild, content, entry(i));
+    }
+    if (i > 1) add(act[i - 1], 'dim', entry(i), '::before');
+  });
 }
 
 function update() {
   tick = 0;
   const y = scrollY;
+  effects.forEach(([a, get]) => { a.currentTime = get() * 1000; });
   let idx = -1;
   act.forEach((p, i) => {
     if (!i) return;
