@@ -101,7 +101,7 @@ h1{margin:14px 0 18px;font:500 clamp(2.3rem,5.6vw,4rem)/1.06 var(--serif);letter
  background:radial-gradient(900px 360px at 82% 0%,var(--pn-glow),transparent 70%),linear-gradient(180deg,var(--pn-a),var(--pn-b));box-shadow:0 -24px 60px var(--pn-sh),inset 0 1px 0 var(--glass-edge)}
 .panel:nth-child(even){background:radial-gradient(900px 360px at 14% 0%,var(--pn-glow),transparent 70%),linear-gradient(180deg,var(--pn-a),var(--pn-b))}
 .panel>.wrap{position:relative;z-index:1;will-change:transform}
-.panel::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#020812;opacity:calc(var(--p,0) * .32);pointer-events:none;z-index:5}
+.panel::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#020812;opacity:0;pointer-events:none;z-index:5}
 .panel[data-no]::after{content:attr(data-no);position:absolute;right:max(16px,4vw);bottom:6px;font:400 clamp(5.5rem,11vw,9.5rem)/1 var(--serif);color:transparent;-webkit-text-stroke:1px var(--line);pointer-events:none;z-index:0}
 .hero-panel{display:flex;align-items:center;min-height:calc(100vh - 100px);border-radius:0;background:none;box-shadow:none;padding:56px 0 110px}
 .hero-panel::before{display:none}
@@ -191,3 +191,56 @@ h2{font:400 clamp(2.1rem,4.2vw,3.3rem)/1.08 var(--serif);letter-spacing:-.018em}
 @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);gap:28px}.panel{padding:52px 0 76px;border-radius:24px 24px 0 0}.hero-panel{min-height:0;padding:36px 0 80px}.g2,.g3,.feed,.about{grid-template-columns:minmax(0,1fr)}.about{gap:24px}.orbs i{filter:blur(56px)}}
 @media (max-width:640px){.bar{flex-wrap:wrap;gap:6px 12px;padding:8px 0}nav{order:3;width:100%;margin:0;gap:18px;overflow-x:auto;white-space:nowrap;padding-bottom:4px}.theme{margin-left:auto}.flow{grid-template-columns:minmax(0,1fr)}html{scroll-padding-top:130px}.ticker{height:36px}.tpause{display:none}}
 @media (prefers-reduced-motion:reduce){.panel{position:relative;top:auto;transform:none;min-height:0}.panel::before{display:none}.panel>.wrap{will-change:auto}body,.orbs i,.ticker,.top,.rail{transition:none}html{scroll-behavior:auto}.orbs i,.live i,.pill.soon::before{animation:none}.track{animation:none}.viewport{overflow-x:auto}.reveal{transition:none}.js .reveal:not(.in){opacity:1;transform:none;animation:none}.card:hover,.tool:hover{transform:none}}
+
+/* ---------- scroll-driven transitions: run by the browser, no script per frame ---------- */
+@supports (animation-timeline: view()){
+@media (prefers-reduced-motion:no-preference){
+.stack{--tr:88vh;timeline-scope:--v1,--v2,--v3,--v4,--v5}
+#playbooks{view-timeline:--v1 block}
+#projects{view-timeline:--v2 block}
+#tools{view-timeline:--v3 block}
+#news{view-timeline:--v4 block}
+#about{view-timeline:--v5 block}
+
+/* 1 opening: the intro is replaced in place, an iris opens onto Playbooks (pinned layout) */
+.scene[data-fit="yes"] #hero{animation:heroOut linear both;animation-timeline:scroll(root block);animation-range:0px var(--t1)}
+.scene[data-fit="yes"] #playbooks{animation:irisPin linear both;animation-timeline:scroll(root block);animation-range:0px var(--t1)}
+.scene[data-fit="yes"] #playbooks>.wrap{animation:riseIn linear both;animation-timeline:scroll(root block);animation-range:0px var(--t1)}
+/* same iris, in flow, where the screen is too small to pin */
+.scene:not([data-fit]) #playbooks{animation:irisFlow linear both;animation-timeline:--v1;animation-range:entry 0px entry var(--tr)}
+.scene:not([data-fit]) #playbooks>.wrap{animation:riseIn linear both;animation-timeline:--v1;animation-range:entry 0px entry var(--tr)}
+
+/* 2 Projects: a diagonal slash sweeps in from the left */
+#projects{animation:slashRight linear both;animation-timeline:--v2;animation-range:entry 0px entry var(--tr)}
+#projects>.wrap{animation:slideLeft linear both;animation-timeline:--v2;animation-range:entry 0px entry var(--tr)}
+/* 3 Tools: curtains part from the centre */
+#tools{animation:curtain linear both;animation-timeline:--v3;animation-range:entry 0px entry var(--tr)}
+#tools>.wrap{animation:zoomIn linear both;animation-timeline:--v3;animation-range:entry 0px entry var(--tr)}
+/* 4 News: the slash comes back from the right and the content tilts up like a page */
+#news{animation:slashLeft linear both;animation-timeline:--v4;animation-range:entry 0px entry var(--tr)}
+#news>.wrap{animation:tiltUp linear both;animation-timeline:--v4;animation-range:entry 0px entry var(--tr)}
+/* 5 About: an inset card grows to full width */
+#about{animation:card linear both;animation-timeline:--v5;animation-range:entry 0px entry var(--tr)}
+#about>.wrap{animation:riseIn linear both;animation-timeline:--v5;animation-range:entry 0px entry var(--tr)}
+
+/* each chapter dims as the next one covers it */
+#playbooks::before{animation:dim linear both;animation-timeline:--v2;animation-range:entry 0px entry var(--tr)}
+#projects::before{animation:dim linear both;animation-timeline:--v3;animation-range:entry 0px entry var(--tr)}
+#tools::before{animation:dim linear both;animation-timeline:--v4;animation-range:entry 0px entry var(--tr)}
+#news::before{animation:dim linear both;animation-timeline:--v5;animation-range:entry 0px entry var(--tr)}
+.rail b{animation:prog linear both;animation-timeline:scroll(root block)}
+
+@keyframes heroOut{to{opacity:.1;transform:scale(.93) translate3d(0,-26px,0)}}
+@keyframes irisPin{from{clip-path:circle(0% at 50% 100%)}to{clip-path:circle(125% at 50% 100%)}}
+@keyframes irisFlow{from{clip-path:circle(0% at 50% 0%)}to{clip-path:circle(150% at 50% 0%)}}
+@keyframes slashRight{from{clip-path:polygon(-5% -100px,-5% -100px,-45% 110%,-45% 110%)}to{clip-path:polygon(-5% -100px,110% -100px,110% 110%,-5% 110%)}}
+@keyframes slashLeft{from{clip-path:polygon(105% -100px,105% -100px,145% 110%,145% 110%)}to{clip-path:polygon(-10% -100px,105% -100px,105% 110%,-10% 110%)}}
+@keyframes curtain{from{clip-path:inset(-60px 50% 0 50%)}to{clip-path:inset(-60px 0 0 0)}}
+@keyframes card{from{clip-path:inset(0 7% 0 7% round 64px 64px 0 0)}to{clip-path:inset(-60px 0 0 0 round 0)}}
+@keyframes riseIn{from{transform:translate3d(0,56px,0)}to{transform:none}}
+@keyframes slideLeft{from{transform:translate3d(-110px,40px,0)}to{transform:none}}
+@keyframes zoomIn{from{transform:scale(.9);opacity:.15}to{transform:none;opacity:1}}
+@keyframes tiltUp{from{transform:perspective(1200px) rotateX(14deg) translate3d(0,80px,0);transform-origin:50% 0}to{transform:none;transform-origin:50% 0}}
+@keyframes dim{to{opacity:.34}}
+@keyframes prog{to{transform:scaleY(1)}}
+}}
