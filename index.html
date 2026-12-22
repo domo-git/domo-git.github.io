@@ -6,67 +6,150 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="light dark">
-<title>Signal Garden | Security news and research</title>
+<meta name="description" content="A cybersecurity hub: playbooks, projects, open-source tools and live security news.">
+<title>Signal Garden | Cybersecurity hub</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:,">
 <script src="theme.js"></script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap bar">
-    <a class="brand" href="./">Signal Garden</a>
-    <div class="right">
-      <nav aria-label="Primary"><a id="nav-news" href="#news" hidden>News</a><a href="#projects">Projects</a><a href="#about">About</a></nav>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<div class="chrome">
+  <div id="ticker" class="ticker" role="region" aria-label="Latest security headlines" hidden>
+    <span class="live"><i></i>Live</span>
+    <div class="viewport"><ul id="track" class="track"></ul></div>
+    <button id="tpause" class="tpause" type="button" aria-pressed="false">Pause</button>
+  </div>
+  <header class="top">
+    <div class="wrap bar">
+      <a class="brand" href="./">Signal Garden</a>
+      <nav aria-label="Primary">
+        <a href="#playbooks">Playbooks</a><a href="#projects">Projects</a><a href="#tools">Tools</a><a id="nav-news" href="#news" hidden>News</a><a href="#about">About</a>
+      </nav>
       <button id="theme" class="theme" type="button">Dark mode</button>
     </div>
-  </div>
-</header>
-<main class="wrap">
-  <section class="intro">
-    <p class="eyebrow">Cybersecurity researcher</p>
-    <h1>Security news and hands-on research.</h1>
-    <p class="lede">Ethical hacking, bug bounty work and home lab experiments, alongside a live feed of what is happening in the world of security.</p>
-  </section>
+  </header>
+</div>
 
-  <div class="layout">
-    <div class="primary">
-      <section id="news" class="newsbox" aria-labelledby="top-story-h" hidden>
-        <div class="sec-head"><h2 id="top-story-h">Top story</h2><span id="updated" role="status"></span></div>
-        <article id="featured" class="featured">
-          <p class="meta" id="f-meta"></p>
-          <h3><a id="f-link" target="_blank" rel="noopener noreferrer"></a></h3>
-          <div class="controls">
-            <button id="prev" type="button" aria-label="Previous story">&larr; Prev</button>
-            <button id="pause" type="button">Pause</button>
-            <button id="next" type="button" aria-label="Next story">Next &rarr;</button>
-            <span id="count"></span>
-          </div>
-        </article>
-        <div class="sec-head"><h2>Latest</h2></div>
-        <ul id="list" class="feed"></ul>
-      </section>
+<main>
+  <div class="wrap hero">
+    <div class="hero-copy reveal">
+      <p class="eyebrow">Cybersecurity hub</p>
+      <h1>Everything I know about cyber, in one place.</h1>
+      <p class="lede">Playbooks, projects, open-source tools and live security news from a researcher working toward offensive security.</p>
+      <div class="cta">
+        <a class="btn primary" href="#playbooks">Explore playbooks</a>
+        <a class="btn" href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+      <p id="pulse" class="pulse" hidden></p>
     </div>
-
-    <aside class="side">
-      <section class="newsbox" aria-labelledby="src-h" hidden>
-        <h2 id="src-h">Sources</h2>
-        <div id="filters" class="chips"></div>
-      </section>
-      <section id="projects" aria-labelledby="proj-h">
-        <h2 id="proj-h">Projects</h2>
-        <div class="item"><h3>Bug bounty</h3><p>Write-ups coming soon, once cleared for disclosure.</p></div>
-        <div class="item"><h3>Home lab</h3><p>Build notes coming soon.</p></div>
-      </section>
-      <section id="about" aria-labelledby="about-h">
-        <h2 id="about-h">About</h2>
-        <p>I study how systems break so they can be defended better. This site is my notebook: what is happening in security, and what I am building.</p>
-      </section>
+    <aside class="start glass reveal" aria-label="Start here">
+      <h2>Start here</h2>
+      <ul>
+        <li><a href="#playbooks"><strong>OPSEC playbook</strong><span>Audit your digital presence</span><em>Coming soon</em></a></li>
+        <li><a href="#projects"><strong>Home cyber range</strong><span>Attack, defend and detect on a Pi</span><em>Live</em></a></li>
+        <li><a href="#tools"><strong>Tools worth your time</strong><span>Hand-picked open source</span><em>6 tools</em></a></li>
+      </ul>
     </aside>
   </div>
+
+  <div class="wrap">
+    <section id="playbooks" aria-labelledby="pb-h">
+      <div class="sec-head reveal"><div><p class="eyebrow">Guides</p><h2 id="pb-h">Playbooks</h2></div><p class="sub">Practical, step-by-step guides. Publishing soon.</p></div>
+      <div class="grid g2" data-stagger>
+        <article class="card glass feature">
+          <div class="card-top"><span class="num">01</span><span class="pill soon">Coming soon</span></div>
+          <h3>OPSEC: audit your digital presence</h3>
+          <p>A practical guide to self-auditing what the internet knows about you and tightening your overall security posture online.</p>
+          <a class="more" href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">Follow on GitHub for the release &rarr;</a>
+        </article>
+        <article class="card glass">
+          <div class="card-top"><span class="num">02</span><span class="pill soon">Coming soon</span></div>
+          <h3>Account compromise: the first 24 hours</h3>
+          <p>What to do, in order, when an account has been taken over.</p>
+          <a class="more" href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">Follow on GitHub &rarr;</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="projects" aria-labelledby="pr-h">
+      <div class="sec-head reveal"><div><p class="eyebrow">Built by me</p><h2 id="pr-h">Projects</h2></div><p class="sub">Things I build and open source.</p></div>
+      <div class="grid g2" data-stagger>
+        <article class="card glass">
+          <div class="card-top"><h3>Home cyber range</h3><span class="pill live">Live</span></div>
+          <p>An attack and defense lab on a Raspberry Pi Zero 2 W. I harden a small Linux host, attack it, then confirm detection works.</p>
+          <ol class="flow">
+            <li><strong>Harden</strong><span>UFW and Fail2ban</span></li>
+            <li><strong>Attack</strong><span>Hydra SSH brute force</span></li>
+            <li><strong>Detect</strong><span>Wazuh SIEM over Tailscale</span></li>
+          </ol>
+          <a class="more" href="https://github.com/domo-git/pi-cyber-range" target="_blank" rel="noopener noreferrer">View on GitHub &rarr;</a>
+        </article>
+        <article class="card glass">
+          <div class="card-top"><h3>Redaction tool</h3><span class="pill soon">Coming soon</span></div>
+          <p>An open-source redaction tool, with its release and source landing on GitHub when it is ready.</p>
+          <a class="more" href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">Watch GitHub for the release &rarr;</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="tools" aria-labelledby="tl-h">
+      <div class="sec-head reveal"><div><p class="eyebrow">Open source</p><h2 id="tl-h">Tools worth your time</h2></div><p class="sub">Hand-picked and refreshed by hand.</p></div>
+      <div class="grid g3" data-stagger>
+        <a class="card glass tool" href="https://github.com/projectdiscovery/nuclei" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Scanning</span><span class="lic">MIT</span></div><h3>Nuclei</h3><p>Fast, customizable vulnerability scanner driven by simple YAML templates.</p></a>
+        <a class="card glass tool" href="https://gchq.github.io/CyberChef" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Analysis</span><span class="lic">Apache 2.0</span></div><h3>CyberChef</h3><p>Browser-based app for encoding, decoding, hashing and parsing data.</p></a>
+        <a class="card glass tool" href="https://github.com/gitleaks/gitleaks" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Secrets</span><span class="lic">MIT</span></div><h3>Gitleaks</h3><p>Finds passwords, API keys and tokens in git repos and files.</p></a>
+        <a class="card glass tool" href="https://trivy.dev" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Containers</span><span class="lic">Apache 2.0</span></div><h3>Trivy</h3><p>Scans code, container images and Kubernetes clusters for CVEs and misconfigurations.</p></a>
+        <a class="card glass tool" href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Reverse engineering</span><span class="lic">Apache 2.0</span></div><h3>Ghidra</h3><p>Software reverse engineering framework from the NSA Research Directorate.</p></a>
+        <a class="card glass tool" href="https://www.zaproxy.org" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Web testing</span><span class="lic">Apache</span></div><h3>ZAP</h3><p>Dynamic application security testing tool, now published as ZAP by Checkmarx.</p></a>
+      </div>
+    </section>
+
+    <section id="news" class="newsbox" aria-labelledby="nw-h" hidden>
+      <div class="sec-head reveal"><div><p class="eyebrow">Live feed</p><h2 id="nw-h">Security news</h2></div><p id="updated" class="sub" role="status"></p></div>
+      <article id="featured" class="featured glass">
+        <p class="meta" id="f-meta"></p>
+        <h3><a id="f-link" target="_blank" rel="noopener noreferrer"></a></h3>
+        <div class="controls">
+          <button id="prev" type="button" aria-label="Previous story">&larr; Prev</button>
+          <button id="pause" type="button">Pause</button>
+          <button id="next" type="button" aria-label="Next story">Next &rarr;</button>
+          <span id="count"></span>
+        </div>
+      </article>
+      <div id="filters" class="chips" role="group" aria-label="Filter by source"></div>
+      <ul id="list" class="feed"></ul>
+    </section>
+
+    <section id="about" aria-labelledby="ab-h">
+      <div class="sec-head reveal"><div><p class="eyebrow">Credibility</p><h2 id="ab-h">About</h2></div></div>
+      <div class="about glass reveal">
+        <div>
+          <p class="bio">I study how systems break so they can be defended better. This site is my notebook and my front door: what I learn, what I build, and what is happening in security.</p>
+          <ul class="hl">
+            <li>Supported an ISO 27001 audit engagement</li>
+            <li>Cybersecurity apprenticeship: asset classification, AWS IAM and threat intel briefings</li>
+            <li>Independent bug bounty researcher</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Certifications</h3>
+          <ul class="chips2">
+            <li>ISC2 Certified in Cybersecurity</li><li>AWS Cloud Practitioner</li><li>Google IT Support</li><li>CompTIA A+</li><li class="prog">CompTIA Network+ (in progress)</li>
+          </ul>
+          <p class="links"><a href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/domenico-g" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="https://hackerone.com/m0rksman2026" target="_blank" rel="noopener noreferrer">HackerOne</a></p>
+        </div>
+      </div>
+    </section>
+  </div>
 </main>
-<footer class="wrap foot">
-  <p>Headlines link to their original publishers. No trackers, ads or cookies added by this site.</p>
-  <noscript><p>Turn on JavaScript to load the news.</p></noscript>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Headlines link to their original publishers. No trackers, ads or cookies added by this site.</p>
+    <noscript><p>Turn on JavaScript to load the news and animations.</p></noscript>
+  </div>
 </footer>
 <script src="app.js"></script>
 </body>
