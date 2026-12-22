@@ -5,72 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
 <title>Signal Garden | Security news and research</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:,">
+<script src="theme.js"></script>
 </head>
 <body>
-<header class="masthead">
-  <h1>Signal Garden</h1>
-  <nav><a href="./">Home</a><a id="nav-news" href="#news">Bulletins</a><a href="#projects">Projects</a></nav>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./">Signal Garden</a>
+    <div class="right">
+      <nav aria-label="Primary"><a id="nav-news" href="#news" hidden>News</a><a href="#projects">Projects</a><a href="#about">About</a></nav>
+      <button id="theme" class="theme" type="button">Dark mode</button>
+    </div>
+  </div>
 </header>
-<main>
-  <section class="win profile">
-    <h2>signal_garden's profile</h2>
-    <div class="body">
-      <svg class="avatar" viewBox="0 0 16 16" shape-rendering="crispEdges" role="img" aria-label="Pixel art hooded character">
-        <path fill="#120a2a" d="M0 0h16v16H0z"/>
-        <path fill="#7b2cff" d="M5 2h6v1h1v1h1v7h-1v1H4v-1H3V4h1V3h1z"/>
-        <path fill="#0b0614" d="M5 5h6v6H5z"/>
-        <path fill="#35f2ff" d="M6 7h1v1H6zM9 7h1v1H9z"/>
-        <path fill="#ff4fd8" d="M2 13h12v3H2zM4 12h8v1H4z"/>
-        <path fill="#35f2ff" d="M7 13h2v2H7z"/>
-        <path fill="#fff" d="M2 2h1v1H2zM13 1h1v1h-1zM14 8h1v1h-1z"/>
-      </svg>
-      <p class="role">Cybersecurity Researcher</p>
-      <dl><dt>Status</dt><dd><span class="dot"></span>Online</dd><dt>Mood</dt><dd>curious</dd><dt>Into</dt><dd>ethical hacking, bug bounty, home labs</dd></dl>
+<main class="wrap">
+  <section class="intro">
+    <p class="eyebrow">Cybersecurity researcher</p>
+    <h1>Security news and hands-on research.</h1>
+    <p class="lede">Ethical hacking, bug bounty work and home lab experiments, alongside a live feed of what is happening in the world of security.</p>
+  </section>
+
+  <div class="layout">
+    <div class="primary">
+      <section id="news" class="newsbox" aria-labelledby="top-story-h" hidden>
+        <div class="sec-head"><h2 id="top-story-h">Top story</h2><span id="updated" role="status"></span></div>
+        <article id="featured" class="featured">
+          <p class="meta" id="f-meta"></p>
+          <h3><a id="f-link" target="_blank" rel="noopener noreferrer"></a></h3>
+          <div class="controls">
+            <button id="prev" type="button" aria-label="Previous story">&larr; Prev</button>
+            <button id="pause" type="button">Pause</button>
+            <button id="next" type="button" aria-label="Next story">Next &rarr;</button>
+            <span id="count"></span>
+          </div>
+        </article>
+        <div class="sec-head"><h2>Latest</h2></div>
+        <ul id="list" class="feed"></ul>
+      </section>
     </div>
-  </section>
 
-  <section id="featured" class="win featured newsbox" hidden>
-    <h2>Latest signal</h2>
-    <div class="body">
-      <p class="meta" id="f-meta"></p>
-      <h3><a id="f-link" target="_blank" rel="noopener noreferrer"></a></h3>
-      <div class="controls">
-        <button id="prev" type="button" aria-label="Previous story">«</button>
-        <button id="pause" type="button">Pause</button>
-        <button id="next" type="button" aria-label="Next story">»</button>
-        <span id="count"></span>
-      </div>
-    </div>
-  </section>
-
-  <section class="win about">
-    <h2>About me</h2>
-    <div class="body"><p>I study how systems break so they can be defended better. This is my corner of the web: what's happening in security, and what I'm building.</p></div>
-  </section>
-
-  <section class="win top newsbox" hidden>
-    <h2 id="top-h">Top sources</h2>
-    <div class="body"><div id="filters" class="friends"></div></div>
-  </section>
-
-  <section id="news" class="win news newsbox" hidden>
-    <h2>Bulletins</h2>
-    <div class="body"><p id="updated" role="status"></p><ul id="list" class="bulletins"></ul></div>
-  </section>
-
-  <section id="projects" class="win projects">
-    <h2>Projects</h2>
-    <div class="body">
-      <div class="proj"><h3>Bug bounty</h3><p>Write-ups coming soon, once cleared for disclosure.</p></div>
-      <div class="proj"><h3>Home lab</h3><p>Build notes coming soon.</p></div>
-    </div>
-  </section>
+    <aside class="side">
+      <section class="newsbox" aria-labelledby="src-h" hidden>
+        <h2 id="src-h">Sources</h2>
+        <div id="filters" class="chips"></div>
+      </section>
+      <section id="projects" aria-labelledby="proj-h">
+        <h2 id="proj-h">Projects</h2>
+        <div class="item"><h3>Bug bounty</h3><p>Write-ups coming soon, once cleared for disclosure.</p></div>
+        <div class="item"><h3>Home lab</h3><p>Build notes coming soon.</p></div>
+      </section>
+      <section id="about" aria-labelledby="about-h">
+        <h2 id="about-h">About</h2>
+        <p>I study how systems break so they can be defended better. This site is my notebook: what is happening in security, and what I am building.</p>
+      </section>
+    </aside>
+  </div>
 </main>
-<noscript><p class="foot">Turn on JavaScript to load the news.</p></noscript>
-<p class="foot">Headlines link to their original publishers. No trackers, ads or cookies added by this site.</p>
+<footer class="wrap foot">
+  <p>Headlines link to their original publishers. No trackers, ads or cookies added by this site.</p>
+  <noscript><p>Turn on JavaScript to load the news.</p></noscript>
+</footer>
 <script src="app.js"></script>
 </body>
 </html>
