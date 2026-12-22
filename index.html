@@ -14,6 +14,8 @@
 </head>
 <body>
 <div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="rail" aria-hidden="true"><span id="rail-no">00</span><i><b id="rail-bar"></b></i><span id="rail-name">Intro</span></div>
 
 <div class="chrome">
   <div id="ticker" class="ticker" role="region" aria-label="Latest security headlines" hidden>
@@ -33,11 +35,11 @@
 </div>
 
 <main>
-<div class="stack">
-  <div class="panel hero-panel"><div class="wrap hero">
+<div class="stack" id="stack"><div class="scene" id="scene"><div class="pin">
+  <div class="panel hero-panel" id="hero" data-tone="h" data-name="Intro"><div class="wrap hero">
     <div class="hero-copy reveal">
       <p class="eyebrow">Cybersecurity hub</p>
-      <h1>Some of what I know about cyber, in one place.</h1>
+      <h1>Everything I know about cyber, in one place.</h1>
       <p class="lede">Playbooks, projects, open-source tools and live security news from a researcher working toward offensive security.</p>
       <div class="cta">
         <a class="btn primary" href="#playbooks">Explore playbooks</a>
@@ -55,7 +57,7 @@
     </aside>
   </div></div>
 
-    <section class="panel" id="playbooks" aria-labelledby="pb-h">
+    <section class="panel" id="playbooks" data-tone="a" data-no="01" data-name="Playbooks" data-enter="replace" aria-labelledby="pb-h">
 <div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Guides</p><h2 id="pb-h">Playbooks</h2></div><p class="sub">Practical, step-by-step guides. Publishing soon.</p></div>
       <div class="grid g2" data-stagger>
@@ -74,8 +76,9 @@
       </div>
     </div>
     </section>
+</div></div>
 
-    <section class="panel" id="projects" aria-labelledby="pr-h">
+    <section class="panel" id="projects" data-tone="b" data-no="02" data-name="Projects" data-enter="stack" aria-labelledby="pr-h">
 <div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Built by me</p><h2 id="pr-h">Projects</h2></div><p class="sub">Things I build and open source.</p></div>
       <div class="grid g2" data-stagger>
@@ -98,7 +101,7 @@
     </div>
     </section>
 
-    <section class="panel" id="tools" aria-labelledby="tl-h">
+    <section class="panel" id="tools" data-tone="c" data-no="03" data-name="Tools" data-enter="stack" aria-labelledby="tl-h">
 <div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Open source</p><h2 id="tl-h">Tools worth your time</h2></div><p class="sub">Hand-picked and refreshed by hand.</p></div>
       <div class="grid g3" data-stagger>
@@ -118,7 +121,7 @@
     </div>
     </section>
 
-    <section id="news" class="panel newsbox" aria-labelledby="nw-h" hidden>
+    <section class="panel newsbox" id="news" data-tone="d" data-no="04" data-name="News" data-enter="stack" aria-labelledby="nw-h" hidden>
 <div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Live feed</p><h2 id="nw-h">Security news</h2></div><p id="updated" class="sub" role="status"></p></div>
       <article id="featured" class="featured glass">
@@ -136,7 +139,7 @@
     </div>
     </section>
 
-    <section class="panel" id="about" aria-labelledby="ab-h">
+    <section class="panel" id="about" data-tone="e" data-no="05" data-name="About" data-enter="expand" aria-labelledby="ab-h">
 <div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Credibility</p><h2 id="ab-h">About</h2></div></div>
       <div class="about glass reveal">
@@ -159,7 +162,7 @@
     </div>
     </section>
 
-<footer class="foot panel">
+<footer class="foot panel" data-tone="e">
   <div class="wrap">
     <p>Headlines link to their original publishers. No trackers, ads or cookies added by this site.</p>
     <noscript><p>Turn on JavaScript to load the news and animations.</p></noscript>
