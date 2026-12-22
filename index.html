@@ -33,10 +33,11 @@
 </div>
 
 <main>
-  <div class="wrap hero">
+<div class="stack">
+  <div class="panel hero-panel"><div class="wrap hero">
     <div class="hero-copy reveal">
       <p class="eyebrow">Cybersecurity hub</p>
-      <h1>Everything I know about cyber, in one place.</h1>
+      <h1>Some of what I know about cyber, in one place.</h1>
       <p class="lede">Playbooks, projects, open-source tools and live security news from a researcher working toward offensive security.</p>
       <div class="cta">
         <a class="btn primary" href="#playbooks">Explore playbooks</a>
@@ -49,13 +50,13 @@
       <ul>
         <li><a href="#playbooks"><strong>OPSEC playbook</strong><span>Audit your digital presence</span><em>Coming soon</em></a></li>
         <li><a href="#projects"><strong>Home cyber range</strong><span>Attack, defend and detect on a Pi</span><em>Live</em></a></li>
-        <li><a href="#tools"><strong>Tools worth your time</strong><span>Hand-picked open source</span><em>6 tools</em></a></li>
+        <li><a href="#tools"><strong>Tools worth your time</strong><span>Hand-picked open source</span><em>9 picks</em></a></li>
       </ul>
     </aside>
-  </div>
+  </div></div>
 
-  <div class="wrap">
-    <section id="playbooks" aria-labelledby="pb-h">
+    <section class="panel" id="playbooks" aria-labelledby="pb-h">
+<div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Guides</p><h2 id="pb-h">Playbooks</h2></div><p class="sub">Practical, step-by-step guides. Publishing soon.</p></div>
       <div class="grid g2" data-stagger>
         <article class="card glass feature">
@@ -71,9 +72,11 @@
           <a class="more" href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">Follow on GitHub &rarr;</a>
         </article>
       </div>
+    </div>
     </section>
 
-    <section id="projects" aria-labelledby="pr-h">
+    <section class="panel" id="projects" aria-labelledby="pr-h">
+<div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Built by me</p><h2 id="pr-h">Projects</h2></div><p class="sub">Things I build and open source.</p></div>
       <div class="grid g2" data-stagger>
         <article class="card glass">
@@ -92,9 +95,11 @@
           <a class="more" href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">Watch GitHub for the release &rarr;</a>
         </article>
       </div>
+    </div>
     </section>
 
-    <section id="tools" aria-labelledby="tl-h">
+    <section class="panel" id="tools" aria-labelledby="tl-h">
+<div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Open source</p><h2 id="tl-h">Tools worth your time</h2></div><p class="sub">Hand-picked and refreshed by hand.</p></div>
       <div class="grid g3" data-stagger>
         <a class="card glass tool" href="https://github.com/projectdiscovery/nuclei" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Scanning</span><span class="lic">MIT</span></div><h3>Nuclei</h3><p>Fast, customizable vulnerability scanner driven by simple YAML templates.</p></a>
@@ -104,9 +109,17 @@
         <a class="card glass tool" href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Reverse engineering</span><span class="lic">Apache 2.0</span></div><h3>Ghidra</h3><p>Software reverse engineering framework from the NSA Research Directorate.</p></a>
         <a class="card glass tool" href="https://www.zaproxy.org" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Web testing</span><span class="lic">Apache</span></div><h3>ZAP</h3><p>Dynamic application security testing tool, now published as ZAP by Checkmarx.</p></a>
       </div>
+      <h3 class="subhead">Privacy and OSINT</h3>
+      <div class="grid g3" data-stagger>
+        <article class="card glass tool mine"><div class="card-top"><span class="tag">Privacy &middot; Mine</span><span class="pill soon">Coming soon</span></div><h3>Redaction tool</h3><p>Finds and blacks out sensitive text in screenshots using OCR, right in your browser. Release and source land on GitHub when it is ready.</p></article>
+        <a class="card glass tool" href="https://github.com/smicallef/spiderfoot" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">OSINT</span><span class="lic">MIT</span></div><h3>SpiderFoot</h3><p>OSINT automation for threat intelligence and mapping an organization's attack surface.</p></a>
+        <a class="card glass tool" href="https://github.com/drumandbytes/delistd" target="_blank" rel="noopener noreferrer"><div class="card-top"><span class="tag">Privacy</span><span class="lic">MIT</span></div><h3>Delistd</h3><p>Emails data brokers removal requests from your own mailbox, tracks replies and re-sends. Runs on your own computer.</p></a>
+      </div>
+    </div>
     </section>
 
-    <section id="news" class="newsbox" aria-labelledby="nw-h" hidden>
+    <section id="news" class="panel newsbox" aria-labelledby="nw-h" hidden>
+<div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Live feed</p><h2 id="nw-h">Security news</h2></div><p id="updated" class="sub" role="status"></p></div>
       <article id="featured" class="featured glass">
         <p class="meta" id="f-meta"></p>
@@ -120,9 +133,11 @@
       </article>
       <div id="filters" class="chips" role="group" aria-label="Filter by source"></div>
       <ul id="list" class="feed"></ul>
+    </div>
     </section>
 
-    <section id="about" aria-labelledby="ab-h">
+    <section class="panel" id="about" aria-labelledby="ab-h">
+<div class="wrap">
       <div class="sec-head reveal"><div><p class="eyebrow">Credibility</p><h2 id="ab-h">About</h2></div></div>
       <div class="about glass reveal">
         <div>
@@ -141,16 +156,17 @@
           <p class="links"><a href="https://github.com/domo-git" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://www.linkedin.com/in/domenico-g" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="https://hackerone.com/m0rksman2026" target="_blank" rel="noopener noreferrer">HackerOne</a></p>
         </div>
       </div>
+    </div>
     </section>
-  </div>
-</main>
 
-<footer class="foot">
+<footer class="foot panel">
   <div class="wrap">
     <p>Headlines link to their original publishers. No trackers, ads or cookies added by this site.</p>
     <noscript><p>Turn on JavaScript to load the news and animations.</p></noscript>
   </div>
 </footer>
+</div>
+</main>
 <script src="app.js"></script>
 </body>
 </html>
