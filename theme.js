@@ -1,6 +1,7 @@
 'use strict';
 (function () {
   var root = document.documentElement, saved;
+  root.classList.add('js');
   try { saved = localStorage.getItem('theme'); } catch (e) {}
   if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
   document.addEventListener('DOMContentLoaded', function () {
