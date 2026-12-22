@@ -1,8 +1,8 @@
 'use strict';
-const MAX_AGE_DAYS = 7, ROTATE_MS = 8000;
+const MAX_AGE_DAYS = 7, ROTATE_MS = 8000, LIST_MAX = 20, TICKER_MAX = 14, TICKER_PX_PER_SEC = 55;
 const $ = id => document.getElementById(id);
-let items = [], source = 'All', index = 0, hover = false;
-let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let items = [], source = 'All', index = 0, hover = false, paused = calm;
 
 const ago = iso => {
   const h = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 36e5));
@@ -16,6 +16,7 @@ const el = (tag, cls, text) => {
 };
 const visible = () => items.filter(i => source === 'All' || i.source === source);
 
+/* ---------- news ---------- */
 function showFeatured() {
   const top = visible().slice(0, 5);
   $('featured').hidden = !top.length;
@@ -29,18 +30,40 @@ function showFeatured() {
   $('pause').textContent = paused ? 'Play' : 'Pause';
 }
 
+function renderTicker() {
+  const track = $('track'), recent = items.slice(0, TICKER_MAX);
+  $('ticker').hidden = !recent.length;
+  track.replaceChildren();
+  if (!recent.length) return;
+  const copies = calm ? 1 : 2;   // second copy makes the loop seamless
+  for (let c = 0; c < copies; c++) {
+    recent.forEach(s => {
+      const li = el('li'), a = el('a'), b = el('b', '', s.source);
+      a.append(b, s.title);
+      a.href = s.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      if (c) { a.tabIndex = -1; li.setAttribute('aria-hidden', 'true'); }
+      li.append(a);
+      track.append(li);
+    });
+  }
+  if (!calm) requestAnimationFrame(() => {
+    track.style.animationDuration = Math.max(30, Math.round(track.scrollWidth / 2 / TICKER_PX_PER_SEC)) + 's';
+  });
+}
+
 function render() {
-  $('filters').replaceChildren(...['All', ...[...new Set(items.map(i => i.source))].sort()].map(name => {
-    const b = el('button', '', name);
+  const counts = {};
+  items.forEach(i => { counts[i.source] = (counts[i.source] || 0) + 1; });
+  const names = ['All', ...Object.keys(counts).sort()];
+  $('filters').replaceChildren(...names.map(name => {
+    const b = el('button');
     b.type = 'button';
-    b.dataset.mark = name === 'All' ? '★' : name.replace(/^The /, '').split(' ').map(w => w[0]).join('').slice(0, 2);
+    b.append(name, el('span', 'n', String(name === 'All' ? items.length : counts[name])));
     b.setAttribute('aria-pressed', String(name === source));
     b.onclick = () => { source = name; index = 0; render(); };
     return b;
   }));
-  const n = new Set(items.map(i => i.source)).size;
-  $('top-h').textContent = `Signal Garden's Top ${n}`;
-  $('list').replaceChildren(...visible().slice(0, 18).map(s => {
+  $('list').replaceChildren(...visible().slice(0, LIST_MAX).map(s => {
     const li = el('li'), h = el('h3'), a = el('a', '', s.title);
     a.href = s.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
     h.append(a);
@@ -51,19 +74,27 @@ function render() {
 }
 
 async function load() {
+  let generated = null;
   try {
     const res = await fetch('news.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     items = data.items;
-    $('updated').textContent = 'Feed checked ' + ago(data.generated);
-  } catch { /* keep what is already loaded; the age filter below still applies */ }
-  // Anything too old is removed outright. No stories means no news section.
+    generated = data.generated;
+  } catch { /* keep what is loaded; the age filter below still applies */ }
+  // Anything too old is removed outright. No stories means no news UI at all.
   const cutoff = Date.now() - MAX_AGE_DAYS * 864e5;
   items = items.filter(i => Date.parse(i.published) >= cutoff && i.link.startsWith('https://'));
-  document.querySelectorAll('.newsbox').forEach(n => { n.hidden = !items.length; });
-  $('nav-news').hidden = !items.length;
+  const has = items.length > 0;
+  $('news').hidden = $('nav-news').hidden = !has;
+  $('pulse').hidden = !has;
+  if (has) {
+    const n = new Set(items.map(i => i.source)).size;
+    $('pulse').textContent = `Tracking ${items.length} recent stories from ${n} sources` + (generated ? ` · updated ${ago(generated)}` : '');
+    $('updated').textContent = generated ? 'Updated ' + ago(generated) : '';
+  }
   if (source !== 'All' && !items.some(i => i.source === source)) source = 'All';
+  renderTicker();
   render();
 }
 
@@ -72,8 +103,50 @@ $('next').onclick = () => { index++; showFeatured(); };
 $('pause').onclick = () => { paused = !paused; showFeatured(); };
 $('featured').onmouseenter = () => { hover = true; };
 $('featured').onmouseleave = () => { hover = false; };
+$('tpause').onclick = () => {
+  const on = $('ticker').classList.toggle('paused');
+  $('tpause').setAttribute('aria-pressed', String(on));
+  $('tpause').textContent = on ? 'Play' : 'Pause';
+};
 setInterval(() => {
   if (!paused && !hover && !document.hidden && !$('featured').contains(document.activeElement)) { index++; showFeatured(); }
 }, ROTATE_MS);
 setInterval(load, 10 * 60 * 1000);
 load();
+
+/* ---------- interactivity ---------- */
+// Stagger cards inside [data-stagger] containers.
+document.querySelectorAll('[data-stagger]').forEach(c => [...c.children].forEach((k, i) => {
+  k.classList.add('reveal');
+  k.style.setProperty('--d', (i * 90) + 'ms');
+}));
+
+// Fade-and-rise sections into view; drop the reveal classes afterwards so hover effects stay snappy.
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    io.unobserve(en.target);
+    en.target.classList.add('in');
+    setTimeout(() => en.target.classList.remove('reveal', 'in'), 1300);
+  }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+  document.querySelectorAll('.reveal').forEach(n => io.observe(n));
+
+  // Highlight the nav link for the section on screen.
+  const links = new Map([...document.querySelectorAll('nav a[href^="#"]')].map(a => [a.getAttribute('href').slice(1), a]));
+  const spy = new IntersectionObserver(entries => entries.forEach(en => {
+    const a = links.get(en.target.id);
+    if (a && en.isIntersecting) { links.forEach(l => l.removeAttribute('aria-current')); a.setAttribute('aria-current', 'true'); }
+  }), { rootMargin: '-40% 0px -55% 0px' });
+  links.forEach((_, id) => { const s = document.getElementById(id); if (s) spy.observe(s); });
+}
+
+// Soft spotlight that follows the pointer across glass cards.
+if (matchMedia('(hover: hover)').matches) {
+  addEventListener('pointermove', e => {
+    const c = e.target.closest && e.target.closest('.glass');
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
+}
