@@ -284,3 +284,65 @@ document.addEventListener('click', e => {
   scrollTo({ top: Math.max(0, y), behavior: calm ? 'auto' : 'smooth' });
   history.replaceState(null, '', '#' + id);
 });
+
+/* ---------- ambience: very faint data rain in the side margins (dark mode, wide screens only) ---------- */
+(() => {
+  const cv = $('rain');
+  if (!cv || calm) return;
+  const ctx = cv.getContext('2d'), mq = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
+  const FALLBACK = ['0x7f454c46', 'tcp/443', 'tcp/22', '0xdeadbeef', 'sha256', 'tcp/3389', 'AES-256', 'ed25519', 'tcp/8080'];
+  const GAP = 28, LH = 15;
+  const dark = () => (root.dataset.theme || (mq.matches ? 'dark' : 'light')) === 'dark';
+  // real CVE IDs from the live feed when there are any, plain protocol bits otherwise
+  const tokens = () => {
+    const ids = items.flatMap(i => String(i.title || '').match(/CVE-\d{4}-\d{4,}/g) || []);
+    return ids.length ? [...new Set(ids)].concat(FALLBACK) : FALLBACK;
+  };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const probe = document.createElement('i');   // lets the browser resolve --accent (a light-dark() value) into a plain colour
+  probe.hidden = true; probe.style.color = 'var(--accent)'; document.body.append(probe);
+  let cols = [], pool = FALLBACK, W = 0, H = 0, color = '#ffb394', last = 0, colorAt = 0, running = false, rt = 0;
+  const fresh = (c, top) => { c.t = pick(pool).split(''); c.v = 14 + Math.random() * 24; c.y = top ? Math.random() * H * 1.2 - 120 : -Math.random() * 160; };
+  function build() {
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    pool = tokens(); cols = [];
+    for (let x = 24; x < W; x += GAP) {
+      if (Math.abs(x - W / 2) < 540) continue;   // the middle is the content
+      const c = { x }; fresh(c, true); cols.push(c);
+    }
+  }
+  function frame(now) {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    if (now - last < 42) return;                // about 24 fps is plenty for something this faint
+    const dt = Math.min((now - last) / 1000, .2); last = now;
+    if (now - colorAt > 600) { color = getComputedStyle(probe).color || color; pool = tokens(); colorAt = now; }
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = color;
+    for (const c of cols) {
+      c.y += c.v * dt;
+      const n = c.t.length;
+      if (c.y - n * LH > H) { fresh(c, false); continue; }
+      for (let k = 0; k < n; k++) {
+        const yy = c.y - (n - 1 - k) * LH;
+        if (yy < -LH || yy > H + LH) continue;
+        ctx.globalAlpha = k === n - 1 ? .6 : .1 + .2 * (k / n);
+        ctx.fillText(c.t[k], c.x, yy);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function sync() {
+    const want = dark() && innerWidth >= 1100 && !document.hidden;
+    if (want && !running) { running = true; build(); last = performance.now(); requestAnimationFrame(frame); }
+    else if (!want && running) { running = false; ctx.clearRect(0, 0, cv.width, cv.height); }
+  }
+  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (running) build(); sync(); }, 200); });
+  document.addEventListener('visibilitychange', sync);
+  mq.addEventListener('change', sync);
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  sync();
+})();
