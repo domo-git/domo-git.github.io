@@ -1,5 +1,5 @@
 """Build news.json from public RSS/Atom feeds and CISA KEV. Standard library only."""
-import json, re, sys, urllib.error, urllib.request
+import ipaddress, json, re, socket, sys, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -74,11 +74,34 @@ def download(url):
         raise ValueError("feed too large")
     return raw
 
+def blocked(url):
+    """True when the URL is not https, or its host resolves to any non-public address.
+    A failed lookup is not a block (that must never empty the feed); the request itself will fail."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" or not u.hostname:
+        return True
+    try:
+        addrs = {a[4][0] for a in socket.getaddrinfo(u.hostname, u.port or 443, type=socket.SOCK_STREAM)}
+        return any(not ipaddress.ip_address(a).is_global for a in addrs)
+    except (OSError, ValueError):
+        return False
+
+class SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if blocked(urllib.parse.urljoin(req.full_url, newurl)):
+            raise urllib.error.URLError("redirect to a non-public or non-https address blocked")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+OPENER = urllib.request.build_opener(SafeRedirect)
+
 def is_dead(item):
-    """True only when the publisher says the page is gone (bot blocks are not proof)."""
+    """True when the publisher says the page is gone, or the link points somewhere
+    that is not a public https address. Bot blocks and timeouts are not proof of death."""
+    if blocked(item["link"]):
+        return True
     try:
         req = urllib.request.Request(item["link"], method="HEAD", headers={"User-Agent": "news-reader/1.0"})
-        urllib.request.urlopen(req, timeout=10).close()
+        OPENER.open(req, timeout=10).close()
     except urllib.error.HTTPError as err:
         return err.code in (404, 410)
     except Exception:
