@@ -14,6 +14,8 @@ const el = (tag, cls, text) => {
   if (text) n.textContent = text;   // feed text is never treated as HTML
   return n;
 };
+// only plain https links are ever used as hrefs (defence in depth; the build script enforces this too)
+const safe = s => { try { return new URL(s.link).protocol === 'https:'; } catch (e) { return false; } };
 const visible = () => items.filter(i => source === 'All' || i.source === source);
 
 /* ---------- news ---------- */
@@ -84,7 +86,7 @@ async function load() {
   } catch { /* keep what is loaded; the age filter below still applies */ }
   // Anything too old is removed outright. No stories means no news UI at all.
   const cutoff = Date.now() - MAX_AGE_DAYS * 864e5;
-  items = items.filter(i => Date.parse(i.published) >= cutoff && i.link.startsWith('https://'));
+  items = items.filter(i => Date.parse(i.published) >= cutoff && safe(i));
   const has = items.length > 0;
   $('news').hidden = $('nav-news').hidden = !has;
   $('pulse').hidden = !has;
