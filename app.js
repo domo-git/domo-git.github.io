@@ -174,6 +174,14 @@ function measure() {
     if (!fit) delete scene.dataset.fit;
   }
   act.forEach(p => { if (!(fit && (p === hero || p === all[1]))) p.style.setProperty('--stick', Math.min(chromeH, vh - p.offsetHeight) + 'px'); });
+  act.forEach((p, i) => {         // "Next: <chapter>" link at the end of each chapter (text only, built from the chapter's own name)
+    if (!p.dataset.no) return;
+    const nx = act[i + 1];
+    let a = p.querySelector(':scope > .next');
+    if (!nx || !nx.dataset.name || !nx.id) { if (a) a.remove(); return; }
+    if (!a) { a = el('a', 'next'); p.append(a); }
+    a.href = '#' + nx.id; a.textContent = 'Next: ' + nx.dataset.name + ' \u2193';
+  });
   stackTop = stack.getBoundingClientRect().top + scrollY;
   tops = [];
   act.forEach((p, i) => {
@@ -249,6 +257,7 @@ function update() {
   const id = idx < 0 ? '' : p.id;
   if (id !== navId) {
     navId = id;
+    all.forEach(q => q.classList.toggle('cur', q === p));   // only the chapter on screen shows its Next link
     navLinks.forEach((a, k) => k === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
     const a = navLinks.get(id), nav = a && a.parentElement;
     if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
@@ -310,23 +319,24 @@ document.addEventListener('click', e => {
   float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   void main(){
     vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y; vec2 p=vec2(uv.x*asp,uv.y);
-    float dm=distance(p,vec2(uMouse.x*asp,uMouse.y)); float near=exp(-(dm*dm)/.04)*uNear;
+    float dm=distance(p,vec2(uMouse.x*asp,uMouse.y)); float near=exp(-(dm*dm)/.06)*uNear;
+    float zone=1.-.65*exp(-pow((uv.y-.48)/.24,2.));   // lines are dimmer where the headline and the Start here card sit
     vec3 col=uBg*(.85+.3*uv.y);
     col+=uA*.07*exp(-5.*dot(uv-vec2(.06,.92),uv-vec2(.06,.92)));
     col+=uB*.10*exp(-4.*dot(uv-vec2(.96,.2),uv-vec2(.96,.2)));
     float acc=0.;
     for(int i=0;i<26;i++){
       float fi=float(i)/25.,ph=fi*10.7,base=.1+fi*.8;
-      float y=base+sin(uv.x*5.+uT*.35+ph)*.045+sin(uv.x*11.-uT*.22+ph*1.7)*.018+sin(uv.x*2.3+uT*.1+ph*.5)*.07;
-      y+=(uMouse.y-y)*near*.22;
+      float y=base+sin(uv.x*5.+1.3+ph)*.045+sin(uv.x*11.+ph*1.7)*.018+sin(uv.x*2.3+ph*.5)*.07;   // the lines are still...
+      y+=(uMouse.y-y)*near*.22+sin(uv.x*22.-uT*2.2+ph)*.011*near;                                  // ...and only move near the cursor
       float line=smoothstep(.0026,.0,abs(uv.y-y));
-      acc+=line*(.3+.7*smoothstep(.25,.85,uv.x))*(.56+near*.3);
+      acc+=line*(.35+.65*smoothstep(.25,.85,uv.x))*(.2*zone+near*.5*(.45+.55*zone));
     }
     col+=mix(uB,uA,clamp(uv.x*.9,0.,1.))*acc*.7;
     for(int k=0;k<6;k++){
       vec4 q=uPulse[k]; vec2 c=vec2(q.x*asp,q.y); float d=abs(distance(p,c)-q.z*.13);
-      col+=uA*smoothstep(.0045,.0,d)*(1.-q.z)*q.w*.9;
-      col+=uA*smoothstep(.011,.0,distance(p,c))*(1.-q.z*.5)*q.w*.9;
+      col+=uA*smoothstep(.0045,.0,d)*(1.-q.z)*q.w*.6*(.5+.5*zone);
+      col+=uA*smoothstep(.011,.0,distance(p,c))*(1.-q.z*.5)*q.w*.6*(.5+.5*zone);
     }
     col+=(h(gl_FragCoord.xy)-.5)*.03;
     col*=1.-.38*distance(uv,vec2(.5));
@@ -397,4 +407,10 @@ document.addEventListener('click', e => {
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); running = false; cv.classList.add('off'); });
   sync();
+})();
+
+/* ---------- hide the scroll cue and the next-chapter sliver once the visitor has started scrolling ---------- */
+(() => {
+  const r = document.documentElement, f = () => r.classList.toggle('scrolled', scrollY > 24);
+  addEventListener('scroll', f, { passive: true }); f();
 })();
