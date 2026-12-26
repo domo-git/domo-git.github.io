@@ -273,3 +273,26 @@ h2{font:400 clamp(2.1rem,4.2vw,3.3rem)/1.08 var(--serif);letter-spacing:-.018em}
 :root[data-theme="dark"] .gh{display:block}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .gh{display:block}}
 @media (max-width:700px){.gh{transform:translate(3px,-2px);-webkit-text-stroke-color:color-mix(in srgb,var(--accent) 30%,transparent)}}
+
+/* chapter details: faint pattern behind each section, one motif per chapter. Pure CSS gradients, no images.
+   Every colour is light-dark(transparent, ...) so light mode shows nothing. */
+.deco{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
+.panel[data-tone="a"] .deco{background:repeating-radial-gradient(circle at 104% -6%,transparent 0 50px,light-dark(transparent,rgba(99,220,198,.09)) 51px 52px),repeating-radial-gradient(circle at -5% 106%,transparent 0 62px,light-dark(transparent,rgba(244,184,102,.06)) 63px 64px);-webkit-mask-image:radial-gradient(62% 85% at 100% 0%,#000,transparent),radial-gradient(48% 62% at 0% 100%,#000,transparent);mask-image:radial-gradient(62% 85% at 100% 0%,#000,transparent),radial-gradient(48% 62% at 0% 100%,#000,transparent)}
+.panel[data-tone="b"] .deco{background:linear-gradient(light-dark(transparent,rgba(242,166,94,.10)) 1px,transparent 1px) 0 0/240px 240px,linear-gradient(90deg,light-dark(transparent,rgba(242,166,94,.10)) 1px,transparent 1px) 0 0/240px 240px,linear-gradient(light-dark(transparent,rgba(242,166,94,.045)) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,light-dark(transparent,rgba(242,166,94,.045)) 1px,transparent 1px) 0 0/48px 48px;-webkit-mask-image:radial-gradient(75% 100% at 0% 0%,#000,transparent 80%);mask-image:radial-gradient(75% 100% at 0% 0%,#000,transparent 80%)}
+.panel[data-tone="c"] .deco{background:radial-gradient(circle,light-dark(transparent,rgba(143,176,255,.26)) 1px,transparent 1.5px) 0 0/28px 28px;-webkit-mask-image:radial-gradient(55% 80% at 100% 100%,#000,transparent),radial-gradient(40% 55% at 0% 0%,#000,transparent);mask-image:radial-gradient(55% 80% at 100% 100%,#000,transparent),radial-gradient(40% 55% at 0% 0%,#000,transparent)}
+.panel[data-tone="d"] .deco{background:repeating-linear-gradient(180deg,transparent 0 5px,light-dark(transparent,rgba(244,166,216,.055)) 5px 6px),linear-gradient(115deg,transparent 38%,light-dark(transparent,rgba(244,166,216,.07)) 50%,transparent 62%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%)}
+/* small leader line before each section label */
+.panel:not(.hero-panel) .sec-head .eyebrow::before{content:"";display:inline-block;width:26px;height:1px;margin-right:12px;vertical-align:middle;background:var(--accent);opacity:.6}
+
+/* "there is more below" cues: a hero scroll cue, a sliver of the next chapter, and a Next link at the end of each chapter */
+.cue{position:absolute;z-index:2;left:50%;bottom:46px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;font:700 .64rem var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:opacity .5s ease}
+.cue:hover{color:var(--accent)}
+.cue i{display:block;width:1px;height:30px;background:linear-gradient(var(--accent),transparent);transform-origin:top}
+@media (prefers-reduced-motion:no-preference){.cue i{animation:cue 2.4s ease-in-out infinite}}
+@keyframes cue{0%{transform:scaleY(0);opacity:0}30%{opacity:1}70%{transform:scaleY(1);opacity:1}100%{transform:scaleY(1);opacity:0}}
+.peek{position:absolute;z-index:1;left:0;right:0;bottom:0;height:26px;border-radius:26px 26px 0 0;pointer-events:none;background:linear-gradient(180deg,light-dark(#e0ebe8,#0a2826),light-dark(#edf4f2,#061a1d));box-shadow:inset 0 1px 0 light-dark(rgba(60,170,150,.28),rgba(99,220,198,.3)),0 -16px 44px light-dark(rgba(60,170,150,.1),rgba(94,224,198,.12));transition:opacity .5s ease}
+.scrolled .cue,.scrolled .peek{opacity:0;pointer-events:none}
+.next{position:absolute;z-index:2;left:max(20px,calc((100% - 1160px) / 2));bottom:10px;font:600 .72rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);text-decoration:none;visibility:hidden;opacity:0;transition:opacity .4s ease,transform .3s ease,visibility 0s .4s}
+.panel.cur>.next{visibility:visible;opacity:.75;transition:opacity .4s ease,transform .3s ease}
+.panel.cur>.next:hover,.panel.cur>.next:focus-visible{opacity:1;transform:translateY(2px)}
+@media (prefers-reduced-motion:reduce){.cue,.peek,.next{transition:none}}
