@@ -285,64 +285,116 @@ document.addEventListener('click', e => {
   history.replaceState(null, '', '#' + id);
 });
 
-/* ---------- ambience: very faint data rain in the side margins (dark mode, wide screens only) ---------- */
+/* ---------- hero: outline echo behind the headline (the style is dark mode only) ---------- */
 (() => {
-  const cv = $('rain');
-  if (!cv || calm) return;
-  const ctx = cv.getContext('2d'), mq = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
-  const FALLBACK = ['0x7f454c46', 'tcp/443', 'tcp/22', '0xdeadbeef', 'sha256', 'tcp/3389', 'AES-256', 'ed25519', 'tcp/8080'];
-  const GAP = 28, LH = 15;
-  const dark = () => (root.dataset.theme || (mq.matches ? 'dark' : 'light')) === 'dark';
-  // real CVE IDs from the live feed when there are any, plain protocol bits otherwise
-  const tokens = () => {
-    const ids = items.flatMap(i => String(i.title || '').match(/CVE-\d{4}-\d{4,}/g) || []);
-    return ids.length ? [...new Set(ids)].concat(FALLBACK) : FALLBACK;
-  };
-  const pick = a => a[Math.floor(Math.random() * a.length)];
-  const probe = document.createElement('i');   // lets the browser resolve --accent (a light-dark() value) into a plain colour
-  probe.hidden = true; probe.style.color = 'var(--accent)'; document.body.append(probe);
-  let cols = [], pool = FALLBACK, W = 0, H = 0, color = '#ffb394', last = 0, colorAt = 0, running = false, rt = 0;
-  const fresh = (c, top) => { c.t = pick(pool).split(''); c.v = 14 + Math.random() * 24; c.y = top ? Math.random() * H * 1.2 - 120 : -Math.random() * 160; };
-  function build() {
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    W = innerWidth; H = innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    pool = tokens(); cols = [];
-    for (let x = 24; x < W; x += GAP) {
-      if (Math.abs(x - W / 2) < 540) continue;   // the middle is the content
-      const c = { x }; fresh(c, true); cols.push(c);
+  const h1 = document.querySelector('.hero-panel h1');
+  if (!h1) return;
+  const g = document.createElement('span');
+  g.className = 'gh'; g.setAttribute('aria-hidden', 'true'); g.textContent = h1.textContent;   // text only, copied from the real headline
+  h1.append(g);
+})();
+
+/* ---------- hero: signal field (WebGL2, dark mode only) ----------
+   Drifting signal lines with a ring for each recent story in the feed (placed by hashing its CVE ID or title).
+   Everything is drawn from text and numbers in this file. No libraries, no network, no HTML from the feed. */
+(() => {
+  const cv = $('field'), hero = document.querySelector('.hero-panel');
+  if (!cv || !hero) return;
+  const gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  if (!gl) { cv.classList.add('off'); return; }                       // no WebGL2: the normal hero background stays
+  const mq = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
+  const VS = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
+  const FS = `#version 300 es
+  precision highp float; out vec4 o;
+  uniform vec2 uRes, uMouse; uniform float uT, uNear; uniform vec3 uBg, uA, uB; uniform vec4 uPulse[6];
+  float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  void main(){
+    vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y; vec2 p=vec2(uv.x*asp,uv.y);
+    float dm=distance(p,vec2(uMouse.x*asp,uMouse.y)); float near=exp(-(dm*dm)/.04)*uNear;
+    vec3 col=uBg*(.85+.3*uv.y);
+    col+=uA*.07*exp(-5.*dot(uv-vec2(.06,.92),uv-vec2(.06,.92)));
+    col+=uB*.10*exp(-4.*dot(uv-vec2(.96,.2),uv-vec2(.96,.2)));
+    float acc=0.;
+    for(int i=0;i<26;i++){
+      float fi=float(i)/25.,ph=fi*10.7,base=.1+fi*.8;
+      float y=base+sin(uv.x*5.+uT*.35+ph)*.045+sin(uv.x*11.-uT*.22+ph*1.7)*.018+sin(uv.x*2.3+uT*.1+ph*.5)*.07;
+      y+=(uMouse.y-y)*near*.22;
+      float line=smoothstep(.0026,.0,abs(uv.y-y));
+      acc+=line*(.3+.7*smoothstep(.25,.85,uv.x))*(.56+near*.3);
     }
+    col+=mix(uB,uA,clamp(uv.x*.9,0.,1.))*acc*.7;
+    for(int k=0;k<6;k++){
+      vec4 q=uPulse[k]; vec2 c=vec2(q.x*asp,q.y); float d=abs(distance(p,c)-q.z*.13);
+      col+=uA*smoothstep(.0045,.0,d)*(1.-q.z)*q.w*.9;
+      col+=uA*smoothstep(.011,.0,distance(p,c))*(1.-q.z*.5)*q.w*.9;
+    }
+    col+=(h(gl_FragCoord.xy)-.5)*.03;
+    col*=1.-.38*distance(uv,vec2(.5));
+    o=vec4(col,1.);
+  }`;
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return gl.getShaderParameter(x, gl.COMPILE_STATUS) ? x : null; };
+  const vs = sh(gl.VERTEX_SHADER, VS), fs = sh(gl.FRAGMENT_SHADER, FS), pr = gl.createProgram();
+  if (!vs || !fs) { cv.classList.add('off'); return; }
+  gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.classList.add('off'); return; }
+  gl.useProgram(pr);
+  const U = n => gl.getUniformLocation(pr, n);
+  const u = { res: U('uRes'), mouse: U('uMouse'), t: U('uT'), near: U('uNear'), bg: U('uBg'), a: U('uA'), b: U('uB'), pulse: U('uPulse[0]') };
+  const fnv = s => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0) / 4294967295; };
+  const dark = () => (root.dataset.theme || (mq.matches ? 'dark' : 'light')) === 'dark';
+
+  let pulses = [], seen = -1, scale = Math.min(devicePixelRatio || 1, 1.5), running = false, visible = true, last = 0, slow = 0, frames = 0;
+  let mx = .7, my = .5, tx = .7, ty = .5, near = 0, tnear = 0;
+  const readFeed = () => {          // one ring per recent story, positioned by a hash of its CVE ID (or title)
+    if (items.length === seen) return;
+    seen = items.length;
+    const wide = hero.clientWidth > 700;
+    pulses = items.slice(0, wide ? 6 : 3).map(i => {
+      const t = String(i.title || ''), id = (t.match(/CVE-\d{4}-\d{4,}/) || [t])[0];
+      return { x: (wide ? .55 : .15) + (wide ? .4 : .8) * fnv(id), y: .14 + .72 * fnv(id + '#'), ph: fnv('~' + id) };
+    });
+  };
+  function size() {
+    const w = Math.max(2, Math.round(hero.clientWidth * scale)), h = Math.max(2, Math.round(hero.clientHeight * scale));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    gl.viewport(0, 0, w, h);
+  }
+  function draw(t) {
+    size(); readFeed();
+    gl.uniform2f(u.res, cv.width, cv.height); gl.uniform2f(u.mouse, mx, my); gl.uniform1f(u.t, t); gl.uniform1f(u.near, near);
+    gl.uniform3f(u.bg, .047, .067, .188); gl.uniform3f(u.a, 1, .70, .58); gl.uniform3f(u.b, .52, .47, 1);
+    const P = new Float32Array(24);
+    pulses.forEach((p, i) => { P[i * 4] = p.x; P[i * 4 + 1] = p.y; P[i * 4 + 2] = calm ? .25 + .5 * p.ph : (t * .07 + p.ph) % 1; P[i * 4 + 3] = 1; });
+    gl.uniform4fv(u.pulse, P);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function frame(now) {
     if (!running) return;
     requestAnimationFrame(frame);
-    if (now - last < 42) return;                // about 24 fps is plenty for something this faint
-    const dt = Math.min((now - last) / 1000, .2); last = now;
-    if (now - colorAt > 600) { color = getComputedStyle(probe).color || color; pool = tokens(); colorAt = now; }
-    ctx.clearRect(0, 0, W, H);
-    ctx.font = '12px ui-monospace, Menlo, Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillStyle = color;
-    for (const c of cols) {
-      c.y += c.v * dt;
-      const n = c.t.length;
-      if (c.y - n * LH > H) { fresh(c, false); continue; }
-      for (let k = 0; k < n; k++) {
-        const yy = c.y - (n - 1 - k) * LH;
-        if (yy < -LH || yy > H + LH) continue;
-        ctx.globalAlpha = k === n - 1 ? .6 : .1 + .2 * (k / n);
-        ctx.fillText(c.t[k], c.x, yy);
-      }
-    }
-    ctx.globalAlpha = 1;
+    if (now - last < 33) return;                                        // 30 fps cap
+    // if the device struggles, quietly draw at lower resolution
+    if (++frames % 60 === 0) { if (slow > 40 && scale > .5) scale *= .7; slow = 0; } else if (now - last > 45) slow++;
+    last = now;
+    mx += (tx - mx) * .12; my += (ty - my) * .12; near += (tnear - near) * .08;
+    draw(now / 1000);
   }
   function sync() {
-    const want = dark() && innerWidth >= 1100 && !document.hidden;
-    if (want && !running) { running = true; build(); last = performance.now(); requestAnimationFrame(frame); }
-    else if (!want && running) { running = false; ctx.clearRect(0, 0, cv.width, cv.height); }
+    const want = dark() && visible && !document.hidden;
+    if (want && !calm && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if ((!want || calm) && running) running = false;
+    if (calm && dark() && visible) draw(3.2);                           // reduced motion: one still frame, no animation
   }
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (running) build(); sync(); }, 200); });
+  hero.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const r = hero.getBoundingClientRect();
+    tx = (e.clientX - r.left) / r.width; ty = 1 - (e.clientY - r.top) / r.height; tnear = 1;
+  });
+  hero.addEventListener('pointerleave', () => { tnear = 0; });
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; sync(); }).observe(hero);
+  new ResizeObserver(() => { if (calm && dark() && visible) draw(3.2); }).observe(hero);
   document.addEventListener('visibilitychange', sync);
   mq.addEventListener('change', sync);
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); running = false; cv.classList.add('off'); });
   sync();
 })();
